@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --moon-bg: #070812;
+  --moon-surface: #0e1122;
+  --moon-surface-elevated: #141830;
+  --moon-border: rgba(186, 198, 255, 0.11);
+  --moon-border-strong: rgba(186, 198, 255, 0.22);
+  --moon-text: #edf0ff;
+  --moon-text-muted: #98a2c4;
+  --moon-blue: #7c9cff;
+  --moon-violet: #a78bfa;
+  --moon-pink: #f472b6;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    background-color: var(--moon-bg);
+    color: var(--moon-text);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth celestial avatar animations — compositor-only properties */
+@keyframes moon-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.012);
+  }
+}
+
+@keyframes moon-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes moon-orbit-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes moon-aura {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes moon-bar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-moon-float {
+  animation: moon-float 6s ease-in-out infinite;
+}
+
+.animate-moon-orbit {
+  animation: moon-orbit 26s linear infinite;
+}
+
+.animate-moon-orbit-reverse {
+  animation: moon-orbit-reverse 34s linear infinite;
+}
+
+.animate-moon-aura {
+  animation: moon-aura 4.8s ease-in-out infinite;
+}
+
+.animate-moon-bar {
+  animation: moon-bar 1.1s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-moon-float,
+  .animate-moon-orbit,
+  .animate-moon-orbit-reverse,
+  .animate-moon-aura,
+  .animate-moon-bar {
+    animation: none;
+  }
+}
+
+/* Refined dark scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(152, 162, 196, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(152, 162, 196, 0.4);
+}

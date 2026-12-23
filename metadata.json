@@ -1,0 +1,6 @@
+{
+  "name": "YOUR MOON AI",
+  "description": "An advanced AI companion and personal assistant featuring Moon Girlfriend, Assistant, and Jarvis modes, multilingual voice chat in English, Hindi, and Odia, Screen Vision, Coding Studio, Creator Studio, persistent memory, and Android Termux project blueprints.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
