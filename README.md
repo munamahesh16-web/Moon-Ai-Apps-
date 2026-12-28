@@ -1,0 +1,1 @@
+Advanced modular Android AI assistant built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Android Keystore, WorkManager, Android Speech Recognition & Text-to-Speech, AccessibilityService, and Google Gemini REST API.
