@@ -74,6 +74,7 @@ enum class HubOverlay {
     CONTROLS,
     TASKS_AND_PRIVACY,
     SKILLS_STORE,
+    VOICE_ENGINE,
     TOOLS,
     SETTINGS
 }
@@ -96,6 +97,7 @@ private fun OverlayHeader(title: String, onBack: () -> Unit) {
 fun HubMenuScreen(
     status: NativeStatusSnapshot,
     installedSkillsCount: Int,
+    activeVoiceLabel: String,
     onClose: () -> Unit,
     onSelect: (HubOverlay) -> Unit
 ) {
@@ -105,6 +107,12 @@ fun HubMenuScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                GlassCard(strong = true, onClick = { onSelect(HubOverlay.VOICE_ENGINE) }) {
+                    Text("🎙  Voice Engine & Voice Packs ($activeVoiceLabel)", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Maya, Friday, Venom & Jarvis tabs, Voice Packs (Swift, Soul, Mind, Agentic) & live Android TTS voice previews.", color = MoonNavySoft, fontSize = 12.sp)
+                }
+            }
             item {
                 GlassCard(strong = true, onClick = { onSelect(HubOverlay.SKILLS_STORE) }) {
                     Text("🧩  MOON Skills Store ($installedSkillsCount installed)", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -524,6 +532,7 @@ fun HubSettingsScreen(
     onSaveSettings: (MoonSettings) -> Unit,
     onTestConnection: (proxyUrl: String, apiKey: String, model: String) -> Unit,
     onOpenSkillsStore: () -> Unit,
+    onOpenVoiceEngine: () -> Unit,
     onOpenPermissionsHub: () -> Unit
 ) {
     var nickname by remember(settings.nickname) { mutableStateOf(settings.nickname) }
@@ -680,6 +689,13 @@ fun HubSettingsScreen(
             }
 
             item {
+                GlassCard(onClick = onOpenVoiceEngine) {
+                    Text("🎙  Voice Engine & Packs → (${settings.selectedVoiceTab})", color = MoonBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Choose real Android TTS voices, preview samples & switch Voice Packs.", color = MoonNavySoft, fontSize = 12.sp)
+                }
+            }
+
+            item {
                 GlassCard(onClick = onOpenSkillsStore) {
                     Text("🧩  Skills Store → ($installedSkillsCount installed)", color = MoonBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text("Browse, install, auto-update, and preview Hinglish AI playbooks.", color = MoonNavySoft, fontSize = 12.sp)
@@ -696,7 +712,7 @@ fun HubSettingsScreen(
             item {
                 GlassCard {
                     Text("About YOUR MOON AI", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("Version 1.2.0 · Maya-style light-blue glass UI + MOON Skills Store + Keystore-encrypted Gemini API key + fixed Back navigation.", color = MoonNavySoft, fontSize = 11.sp)
+                    Text("Version 1.3.0 · Neumorphic Voice Engine & Packs + MOON Skills Store + Maya-style glass UI + Keystore-encrypted Gemini API key.", color = MoonNavySoft, fontSize = 11.sp)
                 }
             }
         }

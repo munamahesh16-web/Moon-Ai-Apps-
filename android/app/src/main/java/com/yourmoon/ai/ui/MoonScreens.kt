@@ -642,6 +642,7 @@ fun VoiceScreen(
     onToggleListening: () -> Unit,
     onStopSpeaking: () -> Unit,
     onReplayLast: () -> Unit,
+    onOpenVoiceEngine: () -> Unit,
     onUpdateSettings: (MoonSettings) -> Unit
 ) {
     var rate by remember(settings.ttsRate) { mutableFloatStateOf(settings.ttsRate) }
@@ -680,6 +681,27 @@ fun VoiceScreen(
                 }
                 OutlinedButton(onClick = { if (isSpeaking) onStopSpeaking() else onReplayLast() }) {
                     Text(if (isSpeaking) "Stop Voice" else "Replay Reply")
+                }
+            }
+        }
+
+        item {
+            GlassCard(strong = true, onClick = onOpenVoiceEngine) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Voice Engine & Packs →", color = MoonBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            text = "Tab: ${settings.selectedVoiceTab} · ${if (settings.selectedVoiceId.isNotBlank()) settings.selectedVoiceId else "Default Android voice"}",
+                            color = MoonNavySoft,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

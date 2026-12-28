@@ -38,7 +38,10 @@ data class MoonSettings(
     val memoryEnabled: Boolean = true,
     val currentMood: String = "Calm",
     val messagesToday: Int = 0,
-    val skillsCatalogUrl: String = DEFAULT_SKILLS_CATALOG_URL
+    val skillsCatalogUrl: String = DEFAULT_SKILLS_CATALOG_URL,
+    val selectedVoiceId: String = "",
+    val selectedVoiceTab: String = "Maya",
+    val selectedVoicePack: String = "maya-soul"
 ) {
     val hasAiBackend: Boolean
         get() = proxyUrl.isNotBlank() || geminiApiKey.isNotBlank()
@@ -77,7 +80,10 @@ class MoonPreferences(context: Context) {
             skillsCatalogUrl = prefs.getString(
                 "skillsCatalogUrl",
                 MoonSettings.DEFAULT_SKILLS_CATALOG_URL
-            ) ?: MoonSettings.DEFAULT_SKILLS_CATALOG_URL
+            ) ?: MoonSettings.DEFAULT_SKILLS_CATALOG_URL,
+            selectedVoiceId = prefs.getString("selectedVoiceId", "") ?: "",
+            selectedVoiceTab = prefs.getString("selectedVoiceTab", "Maya") ?: "Maya",
+            selectedVoicePack = prefs.getString("selectedVoicePack", "maya-soul") ?: "maya-soul"
         )
     }
 
@@ -100,6 +106,9 @@ class MoonPreferences(context: Context) {
                 "skillsCatalogUrl",
                 settings.skillsCatalogUrl.trim().ifBlank { MoonSettings.DEFAULT_SKILLS_CATALOG_URL }
             )
+            .putString("selectedVoiceId", settings.selectedVoiceId.trim())
+            .putString("selectedVoiceTab", settings.selectedVoiceTab.ifBlank { "Maya" })
+            .putString("selectedVoicePack", settings.selectedVoicePack.ifBlank { "maya-soul" })
             .apply()
     }
 

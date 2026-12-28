@@ -11,8 +11,8 @@ android {
         applicationId = "com.yourmoon.ai"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
 
         // Optional backend proxy URL — API keys stay on the server, never inside the APK.
         buildConfigField("String", "DEFAULT_MOON_PROXY_URL", "\"\"")

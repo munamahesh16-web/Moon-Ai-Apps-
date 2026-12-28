@@ -70,6 +70,7 @@ import com.yourmoon.ai.ui.HubOverlay
 import com.yourmoon.ai.ui.HubSettingsScreen
 import com.yourmoon.ai.ui.HubSkillsStoreScreen
 import com.yourmoon.ai.ui.HubTasksAndPrivacyScreen
+import com.yourmoon.ai.ui.HubVoiceEngineScreen
 import com.yourmoon.ai.ui.MayaHomeScreen
 import com.yourmoon.ai.ui.MemoriesScreen
 import com.yourmoon.ai.ui.MoonChatScreen
@@ -133,6 +134,7 @@ private fun YourMoonRoot() {
     var previewMarkdown by remember { mutableStateOf<String?>(null) }
     var forcedSkillName by remember { mutableStateOf<String?>(null) }
     var skillsReturnOverlay by remember { mutableStateOf(HubOverlay.MENU) }
+    var voiceReturnOverlay by remember { mutableStateOf(HubOverlay.MENU) }
 
     var screenLabels by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedAttachment by remember { mutableStateOf<ScannedAttachment?>(null) }
@@ -200,10 +202,16 @@ private fun YourMoonRoot() {
         }
     }
 
+    fun openVoiceEngine(fromOverlay: HubOverlay) {
+        voiceReturnOverlay = fromOverlay
+        activeOverlay = HubOverlay.VOICE_ENGINE
+    }
+
     // Handle Android system Back button/gesture so Settings, Hub overlays, and tabs return cleanly instead of exiting.
     BackHandler(enabled = activeOverlay != HubOverlay.NONE || selectedTab != 0) {
         when (activeOverlay) {
             HubOverlay.SKILLS_STORE -> activeOverlay = skillsReturnOverlay
+            HubOverlay.VOICE_ENGINE -> activeOverlay = voiceReturnOverlay
             HubOverlay.CONTROLS, HubOverlay.TOOLS -> activeOverlay = HubOverlay.MENU
             HubOverlay.MENU, HubOverlay.TASKS_AND_PRIVACY, HubOverlay.SETTINGS -> activeOverlay = HubOverlay.NONE
             HubOverlay.NONE -> if (selectedTab != 0) selectedTab = 0
@@ -240,7 +248,7 @@ private fun YourMoonRoot() {
                 tag = "NATIVE ACTION"
             )
             if (settings.autoSpeak) {
-                voiceManager.speak(localResult.reply, settings.languageTag, settings.ttsRate, settings.ttsPitch)
+                voiceManager.speak(localResult.reply, settings.languageTag, settings.ttsRate, settings.ttsPitch, settings.selectedVoiceId)
             }
             taskLogs = db.getTaskLogs()
             return
@@ -271,7 +279,7 @@ private fun YourMoonRoot() {
                 tag = if (triggeredSkill != null) "LOCAL · SKILL: ${triggeredSkill.name.uppercase()}" else "LOCAL MODE"
             )
             if (settings.autoSpeak) {
-                voiceManager.speak(reply, settings.languageTag, settings.ttsRate, settings.ttsPitch)
+                voiceManager.speak(reply, settings.languageTag, settings.ttsRate, settings.ttsPitch, settings.selectedVoiceId)
             }
             return
         }
@@ -300,7 +308,7 @@ private fun YourMoonRoot() {
                 tag = if (res.isSuccess) "GEMINI · ${settings.mode.label.uppercase()}$skillSuffix" else "ERROR"
             )
             if (res.isSuccess && settings.autoSpeak) {
-                voiceManager.speak(reply, settings.languageTag, settings.ttsRate, settings.ttsPitch)
+                voiceManager.speak(reply, settings.languageTag, settings.ttsRate, settings.ttsPitch, settings.selectedVoiceId)
             }
         }
     }
@@ -319,6 +327,11 @@ private fun YourMoonRoot() {
     }
 
     val isSpeaking by voiceManager.isSpeaking.collectAsState()
+    val ttsReady by voiceManager.ttsReady.collectAsState()
+    val availableVoices by voiceManager.availableVoices.collectAsState()
+    val activeEngineName by voiceManager.activeEngineName.collectAsState()
+    val activePreviewVoiceId by voiceManager.activePreviewVoiceId.collectAsState()
+    val fallbackNotice by voiceManager.fallbackNotice.collectAsState()
 
     val orbState = when {
         isSending -> MoonOrbState.THINKING
@@ -469,10 +482,64 @@ private fun YourMoonRoot() {
                     HubOverlay.MENU -> HubMenuScreen(
                         status = statusSnapshot,
                         installedSkillsCount = installedSkills.size,
+                        activeVoiceLabel = settings.selectedVoiceTab,
                         onClose = { activeOverlay = HubOverlay.NONE },
                         onSelect = { target ->
-                            if (target == HubOverlay.SKILLS_STORE) openSkillsStore(HubOverlay.MENU)
-                            else activeOverlay = target
+                            when (target) {
+                                HubOverlay.SKILLS_STORE -> openSkillsStore(HubOverlay.MENU)
+                                HubOverlay.VOICE_ENGINE -> openVoiceEngine(HubOverlay.MENU)
+                                else -> activeOverlay = target
+                            }
+                        }
+                    )
+
+                    HubOverlay.VOICE_ENGINE -> HubVoiceEngineScreen(
+                        selectedTabId = settings.selectedVoiceTab,
+                        selectedPackId = settings.selectedVoicePack,
+                        selectedVoiceId = settings.selectedVoiceId,
+                        activePreviewVoiceId = activePreviewVoiceId,
+                        availableVoices = availableVoices,
+                        activeEngineName = activeEngineName,
+                        ttsReady = ttsReady,
+                        fallbackNotice = fallbackNotice,
+                        onBack = { activeOverlay = voiceReturnOverlay },
+                        onOpenNotifications = { activeOverlay = HubOverlay.TASKS_AND_PRIVACY },
+                        onSelectTab = { tab ->
+                            settings = settings.copy(
+                                selectedVoiceTab = tab.id,
+                                ttsPitch = tab.defaultPitch,
+                                ttsRate = tab.defaultRate
+                            )
+                            prefs.save(settings)
+                            showToast("Voice tab: ${tab.label}")
+                        },
+                        onSelectPack = { pack ->
+                            settings = settings.copy(
+                                selectedVoicePack = pack.id,
+                                selectedVoiceTab = pack.preferredTab,
+                                ttsRate = pack.rate,
+                                ttsPitch = pack.pitch
+                            )
+                            prefs.save(settings)
+                            showToast("Voice pack applied: ${pack.title}")
+                        },
+                        onSelectVoice = { voice ->
+                            settings = settings.copy(
+                                selectedVoiceId = voice.id,
+                                languageTag = voice.localeTag
+                            )
+                            prefs.save(settings)
+                            showToast("Saved voice: ${voice.displayTitle}")
+                        },
+                        onPreviewVoice = { voice, tab ->
+                            voiceManager.previewVoice(voice.id, tab, voice.localeTag)
+                        },
+                        onRefreshVoices = {
+                            voiceManager.refreshVoices()
+                            showToast("Refreshed Android TTS voices.")
+                        },
+                        onOpenTtsSettings = {
+                            voiceManager.openAndroidTtsSettings()
                         }
                     )
 
@@ -645,6 +712,7 @@ private fun YourMoonRoot() {
                             }
                         },
                         onOpenSkillsStore = { openSkillsStore(HubOverlay.SETTINGS) },
+                        onOpenVoiceEngine = { openVoiceEngine(HubOverlay.SETTINGS) },
                         onOpenPermissionsHub = { activeOverlay = HubOverlay.TASKS_AND_PRIVACY }
                     )
 
@@ -716,9 +784,10 @@ private fun YourMoonRoot() {
                             onStopSpeaking = { voiceManager.stopSpeaking() },
                             onReplayLast = {
                                 if (lastReply.isNotBlank()) {
-                                    voiceManager.speak(lastReply, settings.languageTag, settings.ttsRate, settings.ttsPitch)
+                                    voiceManager.speak(lastReply, settings.languageTag, settings.ttsRate, settings.ttsPitch, settings.selectedVoiceId)
                                 }
                             },
+                            onOpenVoiceEngine = { openVoiceEngine(HubOverlay.NONE) },
                             onUpdateSettings = { updated ->
                                 settings = updated
                                 prefs.save(updated)
@@ -765,7 +834,7 @@ private fun YourMoonRoot() {
                             },
                             onSend = { sendUserMessage(it) },
                             onToggleVoice = { toggleListening() },
-                            onSpeakText = { voiceManager.speak(it, settings.languageTag, settings.ttsRate, settings.ttsPitch) },
+                            onSpeakText = { voiceManager.speak(it, settings.languageTag, settings.ttsRate, settings.ttsPitch, settings.selectedVoiceId) },
                             onOpenSettings = { activeOverlay = HubOverlay.SETTINGS }
                         )
                     }
