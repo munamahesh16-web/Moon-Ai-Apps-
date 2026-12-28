@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft outer pink-blue glow halo -->
+    <path
+        android:fillColor="#40FF6EC7"
+        android:pathData="M54,16a38,38 0,1 0,0 76a38,38 0,1 0,0 -76z" />
+    <!-- Inner soft blue glass sphere -->
+    <path
+        android:fillColor="#8060A5FA"
+        android:pathData="M54,23a31,31 0,1 0,0 62a31,31 0,1 0,0 -62z" />
+    <!-- Crescent Moon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62,30c-13.25,0 -24,10.75 -24,24s10.75,24 24,24c3.9,0 7.55,-0.93 10.78,-2.56c-10.34,-2.04 -18.18,-11.12 -18.18,-22.04s7.84,-20.0 18.18,-22.04C69.55,30.93 65.9,30 62,30z" />
+    <!-- Star sparkle -->
+    <path
+        android:fillColor="#FF6EC7"
+        android:pathData="M71,36l1.8,4.6l4.6,1.8l-4.6,1.8l-1.8,4.6l-1.8,-4.6l-4.6,-1.8l4.6,-1.8z" />
+</vector>
