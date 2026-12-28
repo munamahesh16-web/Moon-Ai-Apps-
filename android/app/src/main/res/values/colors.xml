@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="moon_bg">#FFEEF5FF</color>
+    <color name="moon_surface">#FFFFFFFF</color>
+</resources>

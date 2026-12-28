@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YOUR MOON AI</string>
+    <string name="accessibility_service_label">YOUR MOON AI Control</string>
+    <string name="accessibility_service_description">Allows YOUR MOON AI to perform navigation actions (Home, Back, Recents), scroll, read visible labels, and tap text only when explicitly triggered by you.</string>
+    <string name="notification_listener_label">YOUR MOON AI Notifications</string>
+</resources>
