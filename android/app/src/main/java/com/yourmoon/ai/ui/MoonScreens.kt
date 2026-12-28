@@ -909,6 +909,8 @@ fun MoonChatScreen(
     messages: List<ChatBubble>,
     isSending: Boolean,
     isListening: Boolean,
+    activeSkillLabel: String,
+    onClearActiveSkill: () -> Unit,
     onModeChange: (MoonMode) -> Unit,
     onSend: (String) -> Unit,
     onToggleVoice: () -> Unit,
@@ -935,6 +937,13 @@ fun MoonChatScreen(
                     selected = settings.mode == mode,
                     onClick = { onModeChange(mode) },
                     label = { Text(mode.label, fontSize = 12.sp) }
+                )
+            }
+            if (activeSkillLabel.isNotBlank()) {
+                FilterChip(
+                    selected = true,
+                    onClick = onClearActiveSkill,
+                    label = { Text("Skill: $activeSkillLabel ✕", fontSize = 11.sp) }
                 )
             }
         }

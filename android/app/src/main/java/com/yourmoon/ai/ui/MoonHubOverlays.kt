@@ -73,6 +73,7 @@ enum class HubOverlay {
     MENU,
     CONTROLS,
     TASKS_AND_PRIVACY,
+    SKILLS_STORE,
     TOOLS,
     SETTINGS
 }
@@ -94,6 +95,7 @@ private fun OverlayHeader(title: String, onBack: () -> Unit) {
 @Composable
 fun HubMenuScreen(
     status: NativeStatusSnapshot,
+    installedSkillsCount: Int,
     onClose: () -> Unit,
     onSelect: (HubOverlay) -> Unit
 ) {
@@ -103,6 +105,12 @@ fun HubMenuScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                GlassCard(strong = true, onClick = { onSelect(HubOverlay.SKILLS_STORE) }) {
+                    Text("🧩  MOON Skills Store ($installedSkillsCount installed)", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Install, preview, enable/disable, and auto-update Hinglish AI playbooks loaded on demand with Gemini.", color = MoonNavySoft, fontSize = 12.sp)
+                }
+            }
             item {
                 GlassCard(strong = true, onClick = { onSelect(HubOverlay.CONTROLS) }) {
                     Text("⚡  Jarvis Phone & Accessibility Controls", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -124,7 +132,7 @@ fun HubMenuScreen(
             item {
                 GlassCard(strong = true, onClick = { onSelect(HubOverlay.SETTINGS) }) {
                     Text("⚙️  Settings & Gemini Connection", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Backend proxy URL, live /api/health connection test, mode, language, voice & memory controls.", color = MoonNavySoft, fontSize = 12.sp)
+                    Text("Gemini API key, backend proxy URL, live connection test, Skills Store, mode, language & memory controls.", color = MoonNavySoft, fontSize = 12.sp)
                 }
             }
         }
@@ -509,11 +517,13 @@ fun HubOfflineToolsScreen(
 @Composable
 fun HubSettingsScreen(
     settings: MoonSettings,
+    installedSkillsCount: Int,
     connectionStatus: String,
     testingConnection: Boolean,
     onBack: () -> Unit,
     onSaveSettings: (MoonSettings) -> Unit,
     onTestConnection: (proxyUrl: String, apiKey: String, model: String) -> Unit,
+    onOpenSkillsStore: () -> Unit,
     onOpenPermissionsHub: () -> Unit
 ) {
     var nickname by remember(settings.nickname) { mutableStateOf(settings.nickname) }
@@ -670,6 +680,13 @@ fun HubSettingsScreen(
             }
 
             item {
+                GlassCard(onClick = onOpenSkillsStore) {
+                    Text("🧩  Skills Store → ($installedSkillsCount installed)", color = MoonBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Browse, install, auto-update, and preview Hinglish AI playbooks.", color = MoonNavySoft, fontSize = 12.sp)
+                }
+            }
+
+            item {
                 GlassCard(onClick = onOpenPermissionsHub) {
                     Text("Permissions & Privacy Dashboard →", color = MoonBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text("Manage Notification Access, Accessibility Control & Foreground Service.", color = MoonNavySoft, fontSize = 12.sp)
@@ -679,7 +696,7 @@ fun HubSettingsScreen(
             item {
                 GlassCard {
                     Text("About YOUR MOON AI", color = MoonNavy, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("Version 1.1.1 · Maya-style light-blue glass UI + Keystore-encrypted Gemini API key + fixed Back navigation + real Android native services.", color = MoonNavySoft, fontSize = 11.sp)
+                    Text("Version 1.2.0 · Maya-style light-blue glass UI + MOON Skills Store + Keystore-encrypted Gemini API key + fixed Back navigation.", color = MoonNavySoft, fontSize = 11.sp)
                 }
             }
         }

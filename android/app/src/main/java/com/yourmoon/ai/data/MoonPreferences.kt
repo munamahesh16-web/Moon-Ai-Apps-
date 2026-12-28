@@ -37,10 +37,16 @@ data class MoonSettings(
     val autoSpeak: Boolean = false,
     val memoryEnabled: Boolean = true,
     val currentMood: String = "Calm",
-    val messagesToday: Int = 0
+    val messagesToday: Int = 0,
+    val skillsCatalogUrl: String = DEFAULT_SKILLS_CATALOG_URL
 ) {
     val hasAiBackend: Boolean
         get() = proxyUrl.isNotBlank() || geminiApiKey.isNotBlank()
+
+    companion object {
+        const val DEFAULT_SKILLS_CATALOG_URL =
+            "https://raw.githubusercontent.com/munamahesh16-web/Moon-Ai-Apps-/main/moon-skills/index.json"
+    }
 }
 
 class MoonPreferences(context: Context) {
@@ -67,7 +73,11 @@ class MoonPreferences(context: Context) {
             autoSpeak = prefs.getBoolean("autoSpeak", false),
             memoryEnabled = prefs.getBoolean("memoryEnabled", true),
             currentMood = prefs.getString("currentMood", "Calm") ?: "Calm",
-            messagesToday = count
+            messagesToday = count,
+            skillsCatalogUrl = prefs.getString(
+                "skillsCatalogUrl",
+                MoonSettings.DEFAULT_SKILLS_CATALOG_URL
+            ) ?: MoonSettings.DEFAULT_SKILLS_CATALOG_URL
         )
     }
 
@@ -86,6 +96,10 @@ class MoonPreferences(context: Context) {
             .putBoolean("autoSpeak", settings.autoSpeak)
             .putBoolean("memoryEnabled", settings.memoryEnabled)
             .putString("currentMood", settings.currentMood)
+            .putString(
+                "skillsCatalogUrl",
+                settings.skillsCatalogUrl.trim().ifBlank { MoonSettings.DEFAULT_SKILLS_CATALOG_URL }
+            )
             .apply()
     }
 

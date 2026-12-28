@@ -21,8 +21,21 @@ data class TaskLogItem(
     val updatedAt: Long
 )
 
+data class InstalledSkillItem(
+    val name: String,
+    val title: String,
+    val category: String,
+    val description: String,
+    val filePath: String,
+    val updatedStamp: String,
+    val triggersCsv: String,
+    val bodyMarkdown: String,
+    val enabled: Boolean,
+    val installedAt: Long
+)
+
 class MoonDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "your_moon_ai.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "your_moon_ai.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -47,12 +60,33 @@ class MoonDatabaseHelper(context: Context) :
             )
             """.trimIndent()
         )
+        createSkillsTable(db)
+    }
+
+    private fun createSkillsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS installed_skills (
+                name TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                category TEXT NOT NULL,
+                description TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                updated_stamp TEXT NOT NULL,
+                triggers_csv TEXT NOT NULL,
+                body_markdown TEXT NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                installed_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS memories")
-        db.execSQL("DROP TABLE IF EXISTS task_logs")
-        onCreate(db)
+        if (oldVersion < 2) {
+            // Non-destructive migration preserving existing memories and task_logs.
+            createSkillsTable(db)
+        }
     }
 
     fun addMemory(category: String, content: String): Long {
@@ -127,6 +161,69 @@ class MoonDatabaseHelper(context: Context) :
                         status = cursor.getString(3),
                         result = cursor.getString(4),
                         updatedAt = cursor.getLong(5)
+                    )
+                )
+            }
+        }
+        return items
+    }
+
+    fun upsertSkill(skill: InstalledSkillItem) {
+        val values = ContentValues().apply {
+            put("name", skill.name)
+            put("title", skill.title)
+            put("category", skill.category)
+            put("description", skill.description)
+            put("file_path", skill.filePath)
+            put("updated_stamp", skill.updatedStamp)
+            put("triggers_csv", skill.triggersCsv)
+            put("body_markdown", skill.bodyMarkdown)
+            put("enabled", if (skill.enabled) 1 else 0)
+            put("installed_at", skill.installedAt)
+        }
+        writableDatabase.insertWithOnConflict(
+            "installed_skills",
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun setSkillEnabled(name: String, enabled: Boolean) {
+        val values = ContentValues().apply {
+            put("enabled", if (enabled) 1 else 0)
+        }
+        writableDatabase.update("installed_skills", values, "name = ?", arrayOf(name))
+    }
+
+    fun deleteSkill(name: String) {
+        writableDatabase.delete("installed_skills", "name = ?", arrayOf(name))
+    }
+
+    fun getInstalledSkills(): List<InstalledSkillItem> {
+        val items = mutableListOf<InstalledSkillItem>()
+        readableDatabase.rawQuery(
+            """
+            SELECT name, title, category, description, file_path, updated_stamp,
+                   triggers_csv, body_markdown, enabled, installed_at
+            FROM installed_skills
+            ORDER BY title ASC
+            """.trimIndent(),
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items.add(
+                    InstalledSkillItem(
+                        name = cursor.getString(0),
+                        title = cursor.getString(1),
+                        category = cursor.getString(2),
+                        description = cursor.getString(3),
+                        filePath = cursor.getString(4),
+                        updatedStamp = cursor.getString(5),
+                        triggersCsv = cursor.getString(6),
+                        bodyMarkdown = cursor.getString(7),
+                        enabled = cursor.getInt(8) == 1,
+                        installedAt = cursor.getLong(9)
                     )
                 )
             }

@@ -37,7 +37,12 @@ object GeminiProxyClient {
         }
     }
 
-    private fun buildDirectSystemInstruction(mode: MoonMode, languageTag: String, nickname: String): String {
+    private fun buildDirectSystemInstruction(
+        mode: MoonMode,
+        languageTag: String,
+        nickname: String,
+        skillsPromptContext: String
+    ): String {
         val nick = nickname.trim().ifBlank { "Friend" }
         val langRule = when (normalizeLanguageForServer(languageTag)) {
             "hi" -> "Respond naturally in friendly Hindi or Hinglish matching the user."
@@ -49,7 +54,8 @@ object GeminiProxyClient {
             MoonMode.ASSISTANT -> "You are YOUR MOON AI in Moon Assistant mode — an organized, sharp, helpful productivity and study assistant for \"$nick\"."
             MoonMode.JARVIS -> "You are YOUR MOON AI in Moon Jarvis mode — a crisp Android device assistant for \"$nick\". Never claim you executed a native device action unless the app already performed it."
         }
-        return "$persona $langRule"
+        val skillsBlock = if (skillsPromptContext.isNotBlank()) "\n\n$skillsPromptContext" else ""
+        return "$persona $langRule$skillsBlock"
     }
 
     suspend fun testConnection(proxyBaseUrl: String, apiKey: String, model: String): Result<String> {
@@ -130,12 +136,13 @@ object GeminiProxyClient {
         mode: MoonMode,
         languageTag: String,
         nickname: String,
-        history: List<ChatTurn> = emptyList()
+        history: List<ChatTurn> = emptyList(),
+        skillsPromptContext: String = ""
     ): Result<String> {
         return if (proxyBaseUrl.trim().isNotBlank()) {
-            sendViaProxy(proxyBaseUrl, message, mode, languageTag, nickname)
+            sendViaProxy(proxyBaseUrl, message, mode, languageTag, nickname, skillsPromptContext)
         } else {
-            sendDirectGemini(apiKey, model, message, mode, languageTag, nickname, history)
+            sendDirectGemini(apiKey, model, message, mode, languageTag, nickname, history, skillsPromptContext)
         }
     }
 
@@ -146,7 +153,8 @@ object GeminiProxyClient {
         mode: MoonMode,
         languageTag: String,
         nickname: String,
-        history: List<ChatTurn>
+        history: List<ChatTurn>,
+        skillsPromptContext: String
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val cleanKey = apiKey.trim()
@@ -188,7 +196,10 @@ object GeminiProxyClient {
                         JSONObject().put(
                             "parts",
                             JSONArray().put(
-                                JSONObject().put("text", buildDirectSystemInstruction(mode, languageTag, nickname))
+                                JSONObject().put(
+                                    "text",
+                                    buildDirectSystemInstruction(mode, languageTag, nickname, skillsPromptContext)
+                                )
                             )
                         )
                     )
@@ -234,7 +245,8 @@ object GeminiProxyClient {
         message: String,
         mode: MoonMode,
         languageTag: String,
-        nickname: String
+        nickname: String,
+        skillsPromptContext: String
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val cleanBase = proxyBaseUrl.trim().trimEnd('/')
@@ -253,6 +265,13 @@ object GeminiProxyClient {
             try {
                 // Map COMPANION to server.ts "assistant" + non-romantic customPrompt so existing backend works unchanged.
                 val serverMode = if (mode == MoonMode.COMPANION) "assistant" else mode.apiValue
+                val combinedCustomPrompt = buildString {
+                    if (mode == MoonMode.COMPANION) append(COMPANION_PROMPT)
+                    if (skillsPromptContext.isNotBlank()) {
+                        if (isNotEmpty()) append("\n\n")
+                        append(skillsPromptContext)
+                    }
+                }
                 val payload = JSONObject().apply {
                     put("message", message)
                     put("mode", serverMode)
@@ -260,8 +279,8 @@ object GeminiProxyClient {
                     put("language", normalizeLanguageForServer(languageTag))
                     put("nickname", nickname)
                     put("stream", false)
-                    if (mode == MoonMode.COMPANION) {
-                        put("customPrompt", COMPANION_PROMPT)
+                    if (combinedCustomPrompt.isNotBlank()) {
+                        put("customPrompt", combinedCustomPrompt)
                     }
                 }
 

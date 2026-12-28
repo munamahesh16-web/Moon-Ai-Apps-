@@ -13,10 +13,11 @@ This repository contains **two working apps**:
 
 Prebuilt signed APKs are published on the [`apk-release`](https://github.com/munamahesh16-web/Moon-Ai-Apps-/tree/apk-release) branch:
 
-- **Latest (`v1.1.1`):** [your-moon-ai-v1.1.1.apk](https://raw.githubusercontent.com/munamahesh16-web/Moon-Ai-Apps-/apk-release/your-moon-ai-v1.1.1.apk)
+- **Latest (`v1.2.0`):** [your-moon-ai-v1.2.0.apk](https://raw.githubusercontent.com/munamahesh16-web/Moon-Ai-Apps-/apk-release/your-moon-ai-v1.2.0.apk)
 
 ### Android Features Included
 - **Maya-style Light-Blue Glassmorphism Home Screen** with animated **Moon AI Orb** (`IDLE`, `LISTENING`, `THINKING`, `SPEAKING`) and 5-tab bottom navigation (`Home`, `Scan`, `Voice`, `Yaadein`, `Chat`)
+- **Independent MOON Skills Store (`moon-skills/`):** Browse, install, uninstall, enable/disable, preview, and auto-update Hinglish AI playbooks (works offline with bundled assets and syncs from GitHub when online)
 - **Non-romantic `Moon Companion` mode**, plus `Assistant` and `Jarvis`
 - **Direct Gemini API Key (Android Keystore AES-256-GCM encrypted)** + model selector (`gemini-3.5-flash-lite`, `gemini-helium`, `gemini-3.8-flash`) + optional Backend Proxy URL + live `Test Connection`
 - **Direct Phone Controls:** YouTube, YT Music, WhatsApp drafts, Chrome, Instagram, Camera, Gallery, Settings, Gmail, Calendar, Clock, Maps, Dialer, Alarm, Flashlight, and Media Volume

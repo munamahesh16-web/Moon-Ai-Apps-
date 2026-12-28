@@ -52,9 +52,12 @@ import com.yourmoon.ai.control.LocalCommandRouter
 import com.yourmoon.ai.control.PhoneController
 import com.yourmoon.ai.data.ChatTurn
 import com.yourmoon.ai.data.GeminiProxyClient
+import com.yourmoon.ai.data.InstalledSkillItem
 import com.yourmoon.ai.data.MoonDatabaseHelper
 import com.yourmoon.ai.data.MoonMode
 import com.yourmoon.ai.data.MoonPreferences
+import com.yourmoon.ai.data.MoonSkillsRepository
+import com.yourmoon.ai.data.SkillCatalogEntry
 import com.yourmoon.ai.service.MoonCloudTaskWorker
 import com.yourmoon.ai.service.MoonForegroundService
 import com.yourmoon.ai.service.MoonNotificationHelper
@@ -65,6 +68,7 @@ import com.yourmoon.ai.ui.HubMenuScreen
 import com.yourmoon.ai.ui.HubOfflineToolsScreen
 import com.yourmoon.ai.ui.HubOverlay
 import com.yourmoon.ai.ui.HubSettingsScreen
+import com.yourmoon.ai.ui.HubSkillsStoreScreen
 import com.yourmoon.ai.ui.HubTasksAndPrivacyScreen
 import com.yourmoon.ai.ui.MayaHomeScreen
 import com.yourmoon.ai.ui.MemoriesScreen
@@ -119,6 +123,17 @@ private fun YourMoonRoot() {
 
     var memories by remember { mutableStateOf(db.getMemories()) }
     var taskLogs by remember { mutableStateOf(db.getTaskLogs()) }
+    var installedSkills by remember { mutableStateOf(db.getInstalledSkills()) }
+    var catalogEntries by remember { mutableStateOf<List<SkillCatalogEntry>>(emptyList()) }
+    var catalogSourceLabel by remember { mutableStateOf("") }
+    var lastUpdatedSummary by remember { mutableStateOf("") }
+    var isRefreshingSkills by remember { mutableStateOf(false) }
+    var busySkillName by remember { mutableStateOf<String?>(null) }
+    var previewTitle by remember { mutableStateOf("") }
+    var previewMarkdown by remember { mutableStateOf<String?>(null) }
+    var forcedSkillName by remember { mutableStateOf<String?>(null) }
+    var skillsReturnOverlay by remember { mutableStateOf(HubOverlay.MENU) }
+
     var screenLabels by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedAttachment by remember { mutableStateOf<ScannedAttachment?>(null) }
 
@@ -145,7 +160,7 @@ private fun YourMoonRoot() {
                 ChatBubble(
                     id = "welcome",
                     fromUser = false,
-                    text = "Hey ${settings.nickname}! Main YOUR MOON AI hoon — tumhara friendly aur supportive companion. Try: \"open youtube\", \"torch on\", \"test notification\", \"open camera\", ya apne daily tasks poochho.",
+                    text = "Hey ${settings.nickname}! Main YOUR MOON AI hoon — tumhara friendly aur supportive companion. Try: \"open youtube\", \"torch on\", \"test notification\", \"open camera\", ya Menu → Skills Store se Hinglish skills install karein.",
                     tag = "MOON · ${settings.mode.label.uppercase()}"
                 )
             )
@@ -156,9 +171,39 @@ private fun YourMoonRoot() {
         scope.launch { snackbarHostState.showSnackbar(msg) }
     }
 
-    // Handle Android system Back button/gesture so Settings, Hub overlays, and tabs return to Home instead of exiting.
+    fun refreshSkillsCatalog(urlOverride: String = settings.skillsCatalogUrl) {
+        if (isRefreshingSkills) return
+        isRefreshingSkills = true
+        scope.launch {
+            val result = MoonSkillsRepository.loadCatalogAndAutoUpdate(
+                context = context,
+                db = db,
+                catalogUrl = urlOverride
+            )
+            catalogEntries = result.entries
+            catalogSourceLabel = result.sourceLabel
+            installedSkills = db.getInstalledSkills()
+            lastUpdatedSummary = if (result.updatedCount > 0) {
+                "Auto-updated ${result.updatedCount} installed skill(s)."
+            } else {
+                "Catalog v${result.catalogVersion} up to date."
+            }
+            isRefreshingSkills = false
+        }
+    }
+
+    fun openSkillsStore(fromOverlay: HubOverlay) {
+        skillsReturnOverlay = fromOverlay
+        activeOverlay = HubOverlay.SKILLS_STORE
+        if (catalogEntries.isEmpty()) {
+            refreshSkillsCatalog()
+        }
+    }
+
+    // Handle Android system Back button/gesture so Settings, Hub overlays, and tabs return cleanly instead of exiting.
     BackHandler(enabled = activeOverlay != HubOverlay.NONE || selectedTab != 0) {
         when (activeOverlay) {
+            HubOverlay.SKILLS_STORE -> activeOverlay = skillsReturnOverlay
             HubOverlay.CONTROLS, HubOverlay.TOOLS -> activeOverlay = HubOverlay.MENU
             HubOverlay.MENU, HubOverlay.TASKS_AND_PRIVACY, HubOverlay.SETTINGS -> activeOverlay = HubOverlay.NONE
             HubOverlay.NONE -> if (selectedTab != 0) selectedTab = 0
@@ -201,14 +246,29 @@ private fun YourMoonRoot() {
             return
         }
 
+        val triggeredSkill = MoonSkillsRepository.findTriggeredSkill(
+            message = text,
+            installed = installedSkills,
+            forcedSkillName = forcedSkillName
+        )
+        val skillContext = MoonSkillsRepository.composeSkillPromptContext(
+            installed = installedSkills,
+            activeSkill = triggeredSkill
+        )
+
         if (!settings.hasAiBackend) {
-            val reply = "Local mode active hai. Full Gemini replies ke liye Menu → Settings mein apna Gemini API Key (ya Backend Proxy URL) add karein. Local commands try karein: \"open youtube\", \"torch on\", \"test notification\", \"open camera\", \"read screen\"."
+            val skillHint = if (triggeredSkill != null) {
+                "\n\nMatched installed skill /${triggeredSkill.name} — lekin AI reply ke liye Settings mein Gemini API Key add karein."
+            } else {
+                ""
+            }
+            val reply = "Local mode active hai. Full Gemini replies ke liye Menu → Settings mein apna Gemini API Key (ya Backend Proxy URL) add karein. Local commands try karein: \"open youtube\", \"torch on\", \"test notification\", \"open camera\", \"read screen\".$skillHint"
             lastReply = reply
             chatMessages = chatMessages + ChatBubble(
                 id = "m-${System.currentTimeMillis()}",
                 fromUser = false,
                 text = reply,
-                tag = "LOCAL MODE"
+                tag = if (triggeredSkill != null) "LOCAL · SKILL: ${triggeredSkill.name.uppercase()}" else "LOCAL MODE"
             )
             if (settings.autoSpeak) {
                 voiceManager.speak(reply, settings.languageTag, settings.ttsRate, settings.ttsPitch)
@@ -226,16 +286,18 @@ private fun YourMoonRoot() {
                 mode = settings.mode,
                 languageTag = settings.languageTag,
                 nickname = settings.nickname,
-                history = priorHistory
+                history = priorHistory,
+                skillsPromptContext = skillContext
             )
             isSending = false
             val reply = res.getOrElse { err -> "AI error: ${err.message ?: "Unable to connect"}" }
             lastReply = reply
+            val skillSuffix = if (triggeredSkill != null) " · SKILL: ${triggeredSkill.name.uppercase()}" else ""
             chatMessages = chatMessages + ChatBubble(
                 id = "m-${System.currentTimeMillis()}",
                 fromUser = false,
                 text = reply,
-                tag = if (res.isSuccess) "GEMINI · ${settings.mode.label.uppercase()}" else "ERROR"
+                tag = if (res.isSuccess) "GEMINI · ${settings.mode.label.uppercase()}$skillSuffix" else "ERROR"
             )
             if (res.isSuccess && settings.autoSpeak) {
                 voiceManager.speak(reply, settings.languageTag, settings.ttsRate, settings.ttsPitch)
@@ -406,8 +468,78 @@ private fun YourMoonRoot() {
                 when (activeOverlay) {
                     HubOverlay.MENU -> HubMenuScreen(
                         status = statusSnapshot,
+                        installedSkillsCount = installedSkills.size,
                         onClose = { activeOverlay = HubOverlay.NONE },
-                        onSelect = { activeOverlay = it }
+                        onSelect = { target ->
+                            if (target == HubOverlay.SKILLS_STORE) openSkillsStore(HubOverlay.MENU)
+                            else activeOverlay = target
+                        }
+                    )
+
+                    HubOverlay.SKILLS_STORE -> HubSkillsStoreScreen(
+                        catalogUrl = settings.skillsCatalogUrl,
+                        catalogSourceLabel = catalogSourceLabel,
+                        lastUpdatedSummary = lastUpdatedSummary,
+                        isLoading = isRefreshingSkills,
+                        catalogEntries = catalogEntries,
+                        installedSkills = installedSkills,
+                        previewTitle = previewTitle,
+                        previewMarkdown = previewMarkdown,
+                        busySkillName = busySkillName,
+                        onBack = { activeOverlay = skillsReturnOverlay },
+                        onRefresh = { url -> refreshSkillsCatalog(url) },
+                        onSaveCatalogUrl = { newUrl ->
+                            settings = settings.copy(skillsCatalogUrl = newUrl.trim().ifBlank { com.yourmoon.ai.data.MoonSettings.DEFAULT_SKILLS_CATALOG_URL })
+                            prefs.save(settings)
+                            showToast("Catalog URL saved.")
+                        },
+                        onInstall = { entry ->
+                            busySkillName = entry.name
+                            scope.launch {
+                                val res = MoonSkillsRepository.installSkill(
+                                    context = context,
+                                    db = db,
+                                    catalogUrl = settings.skillsCatalogUrl,
+                                    entry = entry
+                                )
+                                busySkillName = null
+                                installedSkills = db.getInstalledSkills()
+                                res.onSuccess {
+                                    showToast("Installed ${entry.title}!")
+                                }.onFailure { err ->
+                                    showToast("Install failed: ${err.message ?: "error"}")
+                                }
+                            }
+                        },
+                        onUninstall = { name ->
+                            db.deleteSkill(name)
+                            installedSkills = db.getInstalledSkills()
+                            if (forcedSkillName == name) forcedSkillName = null
+                            showToast("Uninstalled /$name.")
+                        },
+                        onToggleEnabled = { name, enabled ->
+                            db.setSkillEnabled(name, enabled)
+                            installedSkills = db.getInstalledSkills()
+                            if (!enabled && forcedSkillName == name) forcedSkillName = null
+                        },
+                        onPreview = { entry, installed ->
+                            previewTitle = entry.title
+                            scope.launch {
+                                previewMarkdown = MoonSkillsRepository.loadPreviewMarkdown(
+                                    context = context,
+                                    catalogUrl = settings.skillsCatalogUrl,
+                                    entry = entry,
+                                    installed = installed
+                                )
+                            }
+                        },
+                        onDismissPreview = { previewMarkdown = null },
+                        onUseInChat = { skill: InstalledSkillItem ->
+                            forcedSkillName = skill.name
+                            activeOverlay = HubOverlay.NONE
+                            selectedTab = 4
+                            showToast("Active skill: ${skill.title} (/${skill.name})")
+                        }
                     )
 
                     HubOverlay.CONTROLS -> HubControlsScreen(
@@ -494,6 +626,7 @@ private fun YourMoonRoot() {
 
                     HubOverlay.SETTINGS -> HubSettingsScreen(
                         settings = settings,
+                        installedSkillsCount = installedSkills.size,
                         connectionStatus = connectionStatus,
                         testingConnection = testingConnection,
                         onBack = { activeOverlay = HubOverlay.NONE },
@@ -511,6 +644,7 @@ private fun YourMoonRoot() {
                                 connectionStatus = res.getOrElse { "Failed: ${it.message ?: "unreachable"}" }
                             }
                         },
+                        onOpenSkillsStore = { openSkillsStore(HubOverlay.SETTINGS) },
                         onOpenPermissionsHub = { activeOverlay = HubOverlay.TASKS_AND_PRIVACY }
                     )
 
@@ -622,6 +756,8 @@ private fun YourMoonRoot() {
                             messages = chatMessages,
                             isSending = isSending,
                             isListening = isListening,
+                            activeSkillLabel = forcedSkillName.orEmpty(),
+                            onClearActiveSkill = { forcedSkillName = null },
                             onModeChange = { mode ->
                                 settings = settings.copy(mode = mode)
                                 prefs.save(settings)

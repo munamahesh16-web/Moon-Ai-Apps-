@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "updated": "2026-12-28",
+  "skills": [
+    {
+      "name": "daily-briefing",
+      "title": "Daily Briefing",
+      "category": "Daily",
+      "description": "Jab user \"good morning\", \"aaj ka update\", ya \"daily briefing\" bole to clear morning summary dena",
+      "file": "skills/daily-briefing.md",
+      "updated": "2026-12-28",
+      "triggers": ["good morning", "briefing", "aaj ka update", "morning update", "din ka plan"]
+    },
+    {
+      "name": "study-focus",
+      "title": "Study Focus Coach",
+      "category": "Productivity",
+      "description": "Padhai ya deep work session start karne, topics samjhane, aur chhota quiz lene ke liye",
+      "file": "skills/study-focus.md",
+      "updated": "2026-12-28",
+      "triggers": ["padhai", "study", "focus", "exam", "revision", "pomodoro"]
+    },
+    {
+      "name": "whatsapp-assistant",
+      "title": "WhatsApp Draft Pro",
+      "category": "Daily",
+      "description": "WhatsApp message polite ya crisp Hinglish mein draft karne aur user approval ke baad kholne ke liye",
+      "file": "skills/whatsapp-assistant.md",
+      "updated": "2026-12-28",
+      "triggers": ["whatsapp", "message draft", "reply likho", "msg likho"]
+    },
+    {
+      "name": "music-dj",
+      "title": "Mood Music DJ",
+      "category": "Media",
+      "description": "Mood ke hisaab se Hindi/English/Odia songs suggest karna aur YouTube Music search kholna",
+      "file": "skills/music-dj.md",
+      "updated": "2026-12-28",
+      "triggers": ["gaana", "song", "music", "playlist", "dj", "mood songs"]
+    },
+    {
+      "name": "smart-memory",
+      "title": "Smart Memory Guide",
+      "category": "Productivity",
+      "description": "User ki permission se important notes, goals, ya journal Yaadein mein organized save karna",
+      "file": "skills/smart-memory.md",
+      "updated": "2026-12-28",
+      "triggers": ["yaad rakh", "remember", "journal", "memory", "note save"]
+    },
+    {
+      "name": "phone-helper",
+      "title": "Jarvis Phone Helper",
+      "category": "Device",
+      "description": "Camera, Gallery, Flashlight, Alarm, Dialer, aur authorized Accessibility commands safely chalana",
+      "file": "skills/phone-helper.md",
+      "updated": "2026-12-28",
+      "triggers": ["torch", "flashlight", "alarm", "camera", "gallery", "volume", "accessibility"]
+    },
+    {
+      "name": "coding-mentor",
+      "title": "Coding Mentor",
+      "category": "Productivity",
+      "description": "Kotlin, Python, JS/HTML/CSS code likhne, error debug karne, aur simple Hinglish mein samjhane ke liye",
+      "file": "skills/coding-mentor.md",
+      "updated": "2026-12-28",
+      "triggers": ["code", "kotlin", "python", "debug", "error fix", "html", "javascript"]
+    },
+    {
+      "name": "daily-planner",
+      "title": "Daily AI Planner",
+      "category": "Daily",
+      "description": "Bikhre hue kaamon ko top-3 priority tasks aur practical time blocks mein todna",
+      "file": "skills/daily-planner.md",
+      "updated": "2026-12-28",
+      "triggers": ["plan", "schedule", "todo", "task list", "routine", "planner"]
+    }
+  ]
+}
